@@ -339,10 +339,11 @@ bool ksu_is_manager_apk(char *path)
 	pr_info("%s: expected size: %u, expected hash: %s\n",
 		path, expected_manager_size, expected_manager_hash);
 
-#ifdef CONFIG_KSU_SUSFS
 	return (check_v2_signature(path, expected_manager_size, expected_manager_hash) ||
-		check_v2_signature(path, 384, "7e0c6d7278a3bb8e364e0fcba95afaf3666cf5ff3c245a3b63c8833bd0445cc4")); // 5ec1cff
-#else
-	return check_v2_signature(path, expected_manager_size, expected_manager_hash);
+#ifdef CONFIG_KSU_SUSFS
+		check_v2_signature(path, 384, "7e0c6d7278a3bb8e364e0fcba95afaf3666cf5ff3c245a3b63c8833bd0445cc4") || // 5ec1cff
 #endif
+		check_v2_signature(path, 0x033b, "c371061b19d8c7d7d6133c6a9bafe198fa944e50c1b31c9d8daa8d7f1fc2d2d6") || // tiann/KernelSU
+		check_v2_signature(path, 0x0375, "484fcba6e6c43b1fb09700633bf2fb4758f13cb0b2f4457b80d075084b26c588") || // KOWX712/KernelSU
+		check_v2_signature(path, 0x0377, "d3469712b6214462764a1d8d3e5cbe1d6819a0b629791b9f4101867821f1df64")); // BakaSU
 }
