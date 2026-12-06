@@ -53,6 +53,12 @@
 
 #define TASK_STRUCT_NON_ROOT_USER_APP_PROC BIT(24)
 
+#include <linux/sched.h>
+static inline bool susfs_is_current_app_uid(void)
+{
+	return likely(current->susfs_task_state & TASK_STRUCT_NON_ROOT_USER_APP_PROC);
+}
+
 #define MAGIC_MOUNT_WORKDIR "/debug_ramdisk/workdir"
 #define DATA_ADB_UMOUNT_FOR_ZYGOTE_SYSTEM_PROCESS "/data/adb/susfs_umount_for_zygote_system_process"
 #define DATA_ADB_NO_AUTO_ADD_SUS_BIND_MOUNT "/data/adb/susfs_no_auto_add_sus_bind_mount"
