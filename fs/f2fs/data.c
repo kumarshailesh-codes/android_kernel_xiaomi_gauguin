@@ -2713,6 +2713,8 @@ bool f2fs_should_update_outplace(struct inode *inode, struct f2fs_io_info *fio)
 
 	if (is_inode_flag_set(inode, FI_OPU_WRITE))
 		return true;
+	if (fio && f2fs_compressed_file(inode))
+		return true;
 
 	if (fio) {
 		if (page_private_gcing(fio->page))

@@ -76,6 +76,13 @@ Module parameters
 =================
 use_vmap=[0|1]         Use vmap() instead of vm_map_ram() (default 0).
 
+Sysfs
+=====
+
+When sysfs and EROFS compression are enabled, the read-only entry
+/sys/fs/erofs/features/zero_padding reports support for the LZ4
+zero-padding format.
+
 On-disk details
 ===============
 

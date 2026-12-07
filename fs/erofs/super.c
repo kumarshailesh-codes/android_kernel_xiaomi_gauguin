@@ -9,6 +9,8 @@
 #include <linux/parser.h>
 #include <linux/seq_file.h>
 #include <linux/crc32c.h>
+#include <linux/kobject.h>
+#include <linux/sysfs.h>
 #include "xattr.h"
 
 #define CREATE_TRACE_POINTS
@@ -649,6 +651,42 @@ static struct file_system_type erofs_fs_type = {
 };
 MODULE_ALIAS_FS("erofs");
 
+static struct kobject *erofs_kobj;
+
+static ssize_t zero_padding_show(struct kobject *kobj,
+				 struct kobj_attribute *attr, char *buf)
+{
+	return scnprintf(buf, PAGE_SIZE, "supported\n");
+}
+
+static struct kobj_attribute erofs_zero_padding_attr = __ATTR_RO(zero_padding);
+
+static struct attribute *erofs_feature_attrs[] = {
+	&erofs_zero_padding_attr.attr,
+	NULL,
+};
+
+static const struct attribute_group erofs_feature_group = {
+	.name = "features",
+	.attrs = erofs_feature_attrs,
+};
+
+static void __init erofs_init_features(void)
+{
+	if (!IS_ENABLED(CONFIG_SYSFS) || !IS_ENABLED(CONFIG_EROFS_FS_ZIP) ||
+	    !fs_kobj)
+		return;
+
+	erofs_kobj = kobject_create_and_add("erofs", fs_kobj);
+	if (!erofs_kobj)
+		return;
+
+	if (sysfs_create_group(erofs_kobj, &erofs_feature_group)) {
+		kobject_put(erofs_kobj);
+		erofs_kobj = NULL;
+	}
+}
+
 static int __init erofs_module_init(void)
 {
 	int err;
@@ -677,6 +715,7 @@ static int __init erofs_module_init(void)
 	if (err)
 		goto fs_err;
 
+	erofs_init_features();
 	return 0;
 
 fs_err:
@@ -691,6 +730,11 @@ icache_err:
 
 static void __exit erofs_module_exit(void)
 {
+	if (erofs_kobj) {
+		sysfs_remove_group(erofs_kobj, &erofs_feature_group);
+		kobject_put(erofs_kobj);
+		erofs_kobj = NULL;
+	}
 	unregister_filesystem(&erofs_fs_type);
 	z_erofs_exit_zip_subsystem();
 	erofs_exit_shrinker();

@@ -1822,10 +1822,8 @@ static void zram_reset_device(struct zram *zram)
 
 	zram->limit_pages = 0;
 
-	if (!init_done(zram)) {
-		up_write(&zram->init_lock);
-		return;
-	}
+	if (!init_done(zram))
+		goto out;
 
 	set_capacity(zram->disk, 0);
 	part_stat_set_all(&zram->disk->part0, 0);
@@ -1836,6 +1834,7 @@ static void zram_reset_device(struct zram *zram)
 	memset(&zram->stats, 0, sizeof(zram->stats));
 	zcomp_destroy(zram->comp);
 	zram->comp = NULL;
+out:
 	reset_bdev(zram);
 	up_write(&zram->init_lock);
 }

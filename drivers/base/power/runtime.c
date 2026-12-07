@@ -713,6 +713,7 @@ static int rpm_resume(struct device *dev, int rpmflags)
 		pm_runtime_deactivate_timer(dev);
 
 	if (dev->power.runtime_status == RPM_ACTIVE) {
+		pm_runtime_mark_last_busy(dev);
 		retval = 1;
 		goto out;
 	}
