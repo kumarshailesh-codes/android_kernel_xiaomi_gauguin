@@ -419,6 +419,7 @@ enum power_supply_property {
 	 */
 	POWER_SUPPLY_PROP_SERIAL_NUMBER,
 	POWER_SUPPLY_PROP_UV_WA,
+	POWER_SUPPLY_PROP_BYPASS_CHARGING,
 };
 
 enum power_supply_type {

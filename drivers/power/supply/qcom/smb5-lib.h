@@ -470,6 +470,7 @@ struct smb_charger {
 
 	/* locks */
 	struct mutex		smb_lock;
+	struct mutex		bypass_lock;
 	struct mutex		ps_change_lock;
 	struct mutex		irq_status_lock;
 	struct mutex		dcin_aicl_lock;

@@ -46,7 +46,6 @@ static int smblib_get_prop_typec_mode(struct smb_charger *chg);
 static int smblib_therm_charging(struct smb_charger *chg);
 static int smblib_get_batt_voltage_now(struct smb_charger *chg, union power_supply_propval *val);
 static int smb5_config_iterm(struct smb_charger *chg, int hi_thresh, int low_thresh);
-static int bypass_charging = 0;
 
 int smblib_read(struct smb_charger *chg, u16 addr, u8 *val)
 {
@@ -1972,13 +1971,8 @@ int smblib_vbus_regulator_is_enabled(struct regulator_dev *rdev)
 int smblib_get_prop_input_suspend(struct smb_charger *chg,
 				  union power_supply_propval *val)
 {
-	if ((get_client_vote(chg->chg_disable_votable, BYPASS_VOTER) == 1)) {
-		val->intval = 1;
-	} else if (bypass_charging) {
-		val->intval = 2;
-	} else {
-		val->intval = 0;
-	}
+	val->intval = get_client_vote(chg->usb_icl_votable, USER_VOTER) == 0 &&
+		is_client_vote_enabled(chg->dc_suspend_votable, USER_VOTER);
 	return 0;
 }
 
@@ -2592,28 +2586,11 @@ int smblib_set_prop_input_suspend(struct smb_charger *chg,
 {
 	int rc = 0;
 
-	if (val->intval == 1) {
-		// Standard Suspend: suspend USB and DC inputs completely (runs 100% off battery)
-		rc = vote(chg->usb_icl_votable, USER_VOTER, true, 0);
-		if (rc >= 0)
-			rc = vote(chg->dc_suspend_votable, USER_VOTER, true, 0);
-		vote(chg->chg_disable_votable, BYPASS_VOTER, false, 0);
-		bypass_charging = 0;
-	} else if (val->intval == 2) {
-		// Motherboard Bypass Charging: stop battery charging but keep USB/DC inputs active!
-		rc = vote(chg->usb_icl_votable, USER_VOTER, false, 0);
-		if (rc >= 0)
-			rc = vote(chg->dc_suspend_votable, USER_VOTER, false, 0);
-		vote(chg->chg_disable_votable, BYPASS_VOTER, true, 0);
-		bypass_charging = 1;
-	} else {
-		// Standard charging (Disabled state): resume normal operations
-		rc = vote(chg->usb_icl_votable, USER_VOTER, false, 0);
-		if (rc >= 0)
-			rc = vote(chg->dc_suspend_votable, USER_VOTER, false, 0);
-		vote(chg->chg_disable_votable, BYPASS_VOTER, false, 0);
-		bypass_charging = 0;
-	}
+	if (val->intval != 0 && val->intval != 1)
+		return -EINVAL;
+	rc = vote(chg->usb_icl_votable, USER_VOTER, val->intval, 0);
+	if (!rc)
+		rc = vote(chg->dc_suspend_votable, USER_VOTER, val->intval, 0);
 
 	if (rc < 0) {
 		smblib_err(chg, "Couldn't vote to %d input_suspend rc=%d\n",
@@ -9740,6 +9717,7 @@ int smblib_init(struct smb_charger *chg)
 	int rc = 0;
 
 	mutex_init(&chg->smb_lock);
+	mutex_init(&chg->bypass_lock);
 	mutex_init(&chg->irq_status_lock);
 	mutex_init(&chg->dcin_aicl_lock);
 	mutex_init(&chg->dpdm_lock);

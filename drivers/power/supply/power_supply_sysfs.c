@@ -552,6 +552,7 @@ static struct device_attribute power_supply_attrs[] = {
 	POWER_SUPPLY_ATTR(cycle_counts),
 	POWER_SUPPLY_ATTR(serial_number),
 	POWER_SUPPLY_ATTR(uv_wa),
+	POWER_SUPPLY_ATTR(bypass_charging),
 };
 
 static struct attribute *

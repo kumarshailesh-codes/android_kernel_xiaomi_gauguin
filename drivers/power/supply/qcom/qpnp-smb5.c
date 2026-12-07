@@ -2023,6 +2023,7 @@ static int smb5_init_dc_psy(struct smb5 *chip)
  * BATT PSY REGISTRATION *
  *************************/
 static enum power_supply_property smb5_batt_props[] = {
+	POWER_SUPPLY_PROP_BYPASS_CHARGING,
 	POWER_SUPPLY_PROP_INPUT_SUSPEND,
 	POWER_SUPPLY_PROP_STATUS,
 	POWER_SUPPLY_PROP_HEALTH,
@@ -2071,6 +2072,10 @@ static int smb5_batt_get_prop(struct power_supply *psy,
 	int rc = 0;
 
 	switch (psp) {
+	case POWER_SUPPLY_PROP_BYPASS_CHARGING:
+		val->intval = is_client_vote_enabled(chg->chg_disable_votable,
+						     BYPASS_VOTER);
+		break;
 	case POWER_SUPPLY_PROP_STATUS:
 		rc = smblib_get_prop_batt_status(chg, val);
 		break;
@@ -2231,8 +2236,24 @@ static int smb5_batt_set_prop(struct power_supply *psy,
 {
 	int rc = 0;
 	struct smb_charger *chg = power_supply_get_drvdata(psy);
+	bool was_enabled;
 
 	switch (prop) {
+	case POWER_SUPPLY_PROP_BYPASS_CHARGING:
+		if (val->intval != 0 && val->intval != 1)
+			return -EINVAL;
+		mutex_lock(&chg->bypass_lock);
+		was_enabled = is_client_vote_enabled(chg->chg_disable_votable,
+						     BYPASS_VOTER);
+		rc = vote(chg->chg_disable_votable, BYPASS_VOTER, val->intval, 0);
+		/* The voter caches the new request even if its callback fails. */
+		if (rc && vote(chg->chg_disable_votable, BYPASS_VOTER,
+			       was_enabled, 0))
+			dev_err(chg->dev, "Failed to restore bypass vote\n");
+		mutex_unlock(&chg->bypass_lock);
+		if (!rc)
+			power_supply_changed(psy);
+		break;
 	case POWER_SUPPLY_PROP_STATUS:
 		rc = smblib_set_prop_batt_status(chg, val);
 		break;
@@ -2330,6 +2351,7 @@ static int smb5_batt_prop_is_writeable(struct power_supply *psy,
 		enum power_supply_property psp)
 {
 	switch (psp) {
+	case POWER_SUPPLY_PROP_BYPASS_CHARGING:
 	case POWER_SUPPLY_PROP_STATUS:
 	case POWER_SUPPLY_PROP_INPUT_SUSPEND:
 	case POWER_SUPPLY_PROP_SYSTEM_TEMP_LEVEL:
