@@ -135,9 +135,14 @@ void ksu_apply_kernelsu_rules()
 	// Allow all binder transactions
 	ksu_allow(db, ALL, KERNEL_SU_DOMAIN, "binder", ALL);
 
-	// Allow system server kill su process
+	// Allow system server kill and adjust scheduler priority on su processes
 	ksu_allow(db, "system_server", KERNEL_SU_DOMAIN, "process", "getpgid");
 	ksu_allow(db, "system_server", KERNEL_SU_DOMAIN, "process", "sigkill");
+	ksu_allow(db, "system_server", KERNEL_SU_DOMAIN, "process", "setsched");
+
+	// Silence audit spam from manager helper probes while keeping denials enforcing
+	ksu_dontaudit(db, "untrusted_app", "shell_test_data_file", "dir", "search");
+	ksu_dontaudit(db, "untrusted_app", "adb_data_file", "dir", "getattr");
 
 #ifdef CONFIG_KSU_SUSFS
 	// Allow umount in zygote process without installing zygisk

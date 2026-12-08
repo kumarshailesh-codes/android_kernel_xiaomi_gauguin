@@ -1686,7 +1686,10 @@ static int32_t adm_callback(struct apr_client_data *data, void *priv)
 				return 0;
 			}
 
-			if (payload[1] != 0) {
+			if (payload[1] == ADSP_EUNSUPPORTED) {
+				pr_debug("%s: cmd = 0x%x returned error = 0x%x\n",
+					__func__, payload[0], payload[1]);
+			} else if (payload[1] != 0) {
 				pr_err("%s: cmd = 0x%x returned error = 0x%x\n",
 					__func__, payload[0], payload[1]);
 			}
