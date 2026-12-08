@@ -54,6 +54,7 @@ dst		.req	x8
 tmp3w		.req	w9
 tmp3		.req	x9
 
+	.p2align 4
 ENTRY(__memset)
 WEAK(memset)
 	mov	dst, dstin	/* Preserve return value.  */

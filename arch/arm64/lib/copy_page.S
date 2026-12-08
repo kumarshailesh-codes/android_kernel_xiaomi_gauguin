@@ -28,6 +28,7 @@
  *	x0 - dest
  *	x1 - src
  */
+	.p2align 4
 ENTRY(copy_page)
 alternative_if ARM64_HAS_NO_HW_PREFETCH
 	// Prefetch three cache lines ahead.

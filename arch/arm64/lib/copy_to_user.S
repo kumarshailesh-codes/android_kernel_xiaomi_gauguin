@@ -63,6 +63,7 @@
 
 end	.req	x5
 srcin	.req	x15
+	.p2align 4
 ENTRY(__arch_copy_to_user)
 	uaccess_enable_not_uao x3, x4, x5
 	add	end, x0, x2

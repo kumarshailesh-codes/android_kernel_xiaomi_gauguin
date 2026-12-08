@@ -57,6 +57,7 @@ C_h	.req	x12
 D_l	.req	x13
 D_h	.req	x14
 
+	.p2align 4
 ENTRY(__memmove)
 WEAK(memmove)
 	cmp	dstin, src

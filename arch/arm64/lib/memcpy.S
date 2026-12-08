@@ -68,6 +68,7 @@
 	stp \ptr, \regB, [\regC], \val
 	.endm
 
+	.p2align 4
 ENTRY(__memcpy)
 WEAK(memcpy)
 #include "copy_template.S"
