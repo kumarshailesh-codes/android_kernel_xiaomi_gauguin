@@ -129,18 +129,8 @@ obj-$(CONFIG_RSEQ) += rseq.o
 $(obj)/configs.o: $(obj)/config_data.h
 
 targets += config_data.gz
-CONFIG_FAKE_DISABLE ?= CONFIG_KSU CONFIG_KSU_SUSFS CONFIG_BBG
-export CONFIG_FAKE_DISABLE
-
-ifneq ($(strip $(CONFIG_FAKE_DISABLE)),)
-quiet_cmd_fake_cfg_gzip = GZIP    $@
-      cmd_fake_cfg_gzip = (sed -E $(foreach opt,$(strip $(CONFIG_FAKE_DISABLE)),-e 's|^($(opt)[^=]*)=.*|\# \1 is not set|') $< | gzip -n -f -9 > $@) || (rm -f $@ ; false)
-$(obj)/config_data.gz: $(KCONFIG_CONFIG) FORCE
-	$(call if_changed,fake_cfg_gzip)
-else
 $(obj)/config_data.gz: $(KCONFIG_CONFIG) FORCE
 	$(call if_changed,gzip)
-endif
 
       filechk_ikconfiggz = (echo "static const char kernel_config_data[] __used = MAGIC_START"; cat $< | scripts/bin2c; echo "MAGIC_END;")
 targets += config_data.h
