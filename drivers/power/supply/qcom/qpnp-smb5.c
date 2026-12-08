@@ -2245,11 +2245,34 @@ static int smb5_batt_set_prop(struct power_supply *psy,
 		mutex_lock(&chg->bypass_lock);
 		was_enabled = is_client_vote_enabled(chg->chg_disable_votable,
 						     BYPASS_VOTER);
+		if (!chg->fcc_votable)
+			chg->fcc_votable = find_votable("FCC");
+		if (!chg->cp_disable_votable)
+			chg->cp_disable_votable = find_votable("CP_DISABLE");
 		rc = vote(chg->chg_disable_votable, BYPASS_VOTER, val->intval, 0);
+		if (!rc && chg->fcc_votable)
+			rc = vote(chg->fcc_votable, BYPASS_VOTER, val->intval, 0);
+		if (!rc && chg->cp_disable_votable)
+			rc = vote(chg->cp_disable_votable, BYPASS_VOTER,
+				  val->intval, 0);
+		if (!rc && chg->pl_disable_votable)
+			rc = vote(chg->pl_disable_votable, BYPASS_VOTER,
+				  val->intval, 0);
 		/* The voter caches the new request even if its callback fails. */
-		if (rc && vote(chg->chg_disable_votable, BYPASS_VOTER,
-			       was_enabled, 0))
-			dev_err(chg->dev, "Failed to restore bypass vote\n");
+		if (rc) {
+			vote(chg->chg_disable_votable, BYPASS_VOTER,
+			     was_enabled, 0);
+			if (chg->fcc_votable)
+				vote(chg->fcc_votable, BYPASS_VOTER,
+				     was_enabled, 0);
+			if (chg->cp_disable_votable)
+				vote(chg->cp_disable_votable, BYPASS_VOTER,
+				     was_enabled, 0);
+			if (chg->pl_disable_votable)
+				vote(chg->pl_disable_votable, BYPASS_VOTER,
+				     was_enabled, 0);
+			dev_err(chg->dev, "Failed to apply bypass vote rc=%d\n", rc);
+		}
 		mutex_unlock(&chg->bypass_lock);
 		if (!rc)
 			power_supply_changed(psy);
