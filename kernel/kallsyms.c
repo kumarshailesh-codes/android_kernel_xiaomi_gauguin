@@ -633,6 +633,43 @@ static void s_stop(struct seq_file *m, void *p)
 {
 }
 
+#ifdef CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS
+static bool susfs_is_hidden_ksym(const char *name)
+{
+	static const char * const hidden_prefixes[] = {
+		"susfs_", "ksud",
+		"LH_SUS_MOUNT", "LH_TRY_UMOUNT_PATH",
+		"SUS_PATH_HLIST", "SUS_KSTAT_HLIST",
+		"OPEN_REDIRECT_HLIST", "fake_cmdline_or_bootconfig",
+		"my_uname",
+		"bbg_", "bb_", "__lsm_baseband_guard",
+		"allowed_devs", "allowlist_", "btf_allowlist",
+		"reverse_allow_", "is_allowed_partition_",
+		"allow_list", "allow_has",
+		"do_load_allow_list", "do_save_allow_list",
+		"crown_manager", "search_manager", "expected_manager_hash",
+		"apk_path_hash_list", "has_v1_signature_file",
+		"default_root_profile", "default_non_root_profile", "root_groups",
+		"KERNEL_SU_RC", "nuke_ext4_sysfs", "sh_user_path",
+		"volumedown_pressed_count", "android_context_saved",
+		"add_rule_raw", "add_xperm_rule_raw",
+		"get_avtab_node", "set_type_state",
+		"fops_proxy", "orig_read", "read_proxy",
+		"read_iter_proxy", "read_count_append",
+	};
+	size_t i;
+
+	if (strstr(name, "ksu_"))
+		return true;
+
+	for (i = 0; i < ARRAY_SIZE(hidden_prefixes); i++) {
+		if (!strncmp(name, hidden_prefixes[i], strlen(hidden_prefixes[i])))
+			return true;
+	}
+	return false;
+}
+#endif
+
 static int s_show(struct seq_file *m, void *p)
 {
 	void *value;
@@ -661,9 +698,8 @@ static int s_show(struct seq_file *m, void *p)
 			   iter->type, iter->name);
 #else
 	{
-		if (strstr(iter->name, "ksu_") || !strncmp(iter->name, "susfs_", 6) || !strncmp(iter->name, "ksud", 4)) {
+		if (susfs_is_hidden_ksym(iter->name))
 			return 0;
-		}
 		seq_printf(m, "%px %c %s\n", value,
 			   iter->type, iter->name);
 	}
